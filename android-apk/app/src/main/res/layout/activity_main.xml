@@ -3,7 +3,8 @@
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#09090B">
+    android:background="#09090B"
+    android:fitsSystemWindows="true">
 
     <WebView
         android:id="@+id/webview"
@@ -148,6 +149,20 @@
                 android:textAllCaps="false"
                 android:textColor="#E4E4E7" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/changeUrlButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#18181B"
+            android:focusable="true"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:text="Tukar URL Pelayan"
+            android:textAllCaps="false"
+            android:textColor="#A78BFA"
+            android:textSize="13sp" />
 
         <TextView
             android:layout_width="wrap_content"
