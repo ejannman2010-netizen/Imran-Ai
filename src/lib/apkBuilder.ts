@@ -1143,6 +1143,13 @@ jobs:
           zip -9 IMRAN-AI-APK.zip IMRAN-AI.apk
           unzip -t IMRAN-AI-APK.zip
 
+      - name: Muat Naik Artifak APK Terus (Tanpa ZIP / Tanpa Ekstrak)
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist-apk/IMRAN-AI.apk
+          archive: false
+          retention-days: 30
+
       - name: Muat Naik Artifak APK & ZIP
         uses: actions/upload-artifact@v4
         with:
