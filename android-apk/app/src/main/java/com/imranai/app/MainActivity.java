@@ -72,6 +72,7 @@ public class MainActivity extends AppCompatActivity {
     private String appOriginHost = "";
     private boolean pageFailed = false;
     private boolean initialLoadDone = false;
+    private int lastHttpStatus = 0;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable slowLoadRunnable = () -> {
@@ -369,11 +370,12 @@ public class MainActivity extends AppCompatActivity {
                                                     mainHandler.removeCallbacks(slowLoadRunnable);
                                                     showContent();
                                                 } else {
+                                                    if (lastHttpStatus >= 400) return;
                                                     pageFailed = true;
                                                     mainHandler.removeCallbacks(slowLoadRunnable);
                                                     showErrorScreen(
-                                                            "Halaman Kosong Dikesan",
-                                                            "Pelayan tidak memulangkan paparan aplikasi yang lengkap. Tekan Cuba Semula atau Tukar URL Pelayan."
+                                                            "Pelayan Tidak Memulangkan Aplikasi",
+                                                            "Alamat " + appOriginHost + " memulangkan halaman kosong (mungkin belum di-Publish / HTTP 404). Tekan Tukar URL Pelayan dan masukkan URL selepas Publish."
                                                     );
                                                 }
                                             }
@@ -402,6 +404,7 @@ public class MainActivity extends AppCompatActivity {
                 super.onReceivedHttpError(view, request, errorResponse);
                 if (request != null && request.isForMainFrame() && errorResponse != null && errorResponse.getStatusCode() >= 400) {
                     int code = errorResponse.getStatusCode();
+                    lastHttpStatus = code;
                     pageFailed = true;
                     mainHandler.removeCallbacks(slowLoadRunnable);
                     if (code == 404) {
@@ -535,6 +538,7 @@ public class MainActivity extends AppCompatActivity {
         }
         pageFailed = false;
         initialLoadDone = false;
+        lastHttpStatus = 0;
         if (errorOverlay != null) errorOverlay.setVisibility(View.GONE);
         if (loadingOverlay != null) loadingOverlay.setVisibility(View.VISIBLE);
         if (loadingStatus != null) loadingStatus.setText("Memuatkan ruang sembang...");
@@ -544,8 +548,14 @@ public class MainActivity extends AppCompatActivity {
         mainHandler.removeCallbacks(slowLoadRunnable);
         mainHandler.postDelayed(slowLoadRunnable, SLOW_LOAD_TIMEOUT_MS);
 
-        if (forceReload && webView.getUrl() != null && !webView.getUrl().isEmpty() && !"about:blank".equals(webView.getUrl())) {
-            webView.reload();
+        if (forceReload) {
+            try {
+                webView.clearCache(false);
+            } catch (Exception ignored) {
+            }
+            java.util.Map<String, String> headers = new java.util.HashMap<>();
+            headers.put("Cache-Control", "no-cache");
+            webView.loadUrl(appUrl, headers);
         } else {
             webView.loadUrl(appUrl);
         }
