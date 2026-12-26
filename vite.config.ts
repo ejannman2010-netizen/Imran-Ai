@@ -28,6 +28,25 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      target: ['es2018', 'chrome74'],
+      chunkSizeWarningLimit: 1200,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return;
+            if (id.includes('firebase')) return 'vendor-firebase';
+            if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
+            if (id.includes('jspdf') || id.includes('pptxgenjs') || id.includes('docx') || id.includes('xlsx') || id.includes('html2canvas')) {
+              return 'vendor-docs';
+            }
+            if (id.includes('lucide-react') || id.includes('react-markdown') || id.includes('remark-')) {
+              return 'vendor-ui';
+            }
+          },
+        },
+      },
+    },
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
     optimizeDeps: {

@@ -194,7 +194,9 @@ public class MainActivity extends AppCompatActivity {
     @SuppressLint("SetJavaScriptEnabled")
     private void configureWebView(@NonNull WebView wv) {
         wv.setBackgroundColor(Color.parseColor("#09090B"));
-        wv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        // Do NOT force View.LAYER_TYPE_HARDWARE on WebView: Android 9/10 budget GPUs and TV boxes
+        // frequently render an all-black surface when wrapped in an extra hardware FBO layer.
+        // Application-level android:hardwareAccelerated="true" already accelerates Chromium safely.
 
         try {
             CookieManager cm = CookieManager.getInstance();
@@ -253,11 +255,42 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                if (!pageFailed) {
-                    initialLoadDone = true;
-                    mainHandler.removeCallbacks(slowLoadRunnable);
-                    showContent();
-                }
+                if (pageFailed) return;
+                // Verify the loaded page actually contains visible content instead of a 0-byte or blank screen
+                view.evaluateJavascript(
+                        "(function(){var t=(document.body&&document.body.innerText||'').trim();var h=(document.getElementById('root')&&document.getElementById('root').innerHTML||'').length;return t.length>0||h>40;})()",
+                        result -> {
+                            if (pageFailed) return;
+                            if ("true".equals(result)) {
+                                initialLoadDone = true;
+                                mainHandler.removeCallbacks(slowLoadRunnable);
+                                showContent();
+                            } else {
+                                // Give SPA a brief extra grace period before showing retry screen
+                                mainHandler.postDelayed(() -> {
+                                    if (pageFailed || initialLoadDone || webView == null) return;
+                                    webView.evaluateJavascript(
+                                            "(function(){var t=(document.body&&document.body.innerText||'').trim();return t.length>0;})()",
+                                            retryResult -> {
+                                                if (pageFailed) return;
+                                                if ("true".equals(retryResult)) {
+                                                    initialLoadDone = true;
+                                                    mainHandler.removeCallbacks(slowLoadRunnable);
+                                                    showContent();
+                                                } else {
+                                                    pageFailed = true;
+                                                    mainHandler.removeCallbacks(slowLoadRunnable);
+                                                    showErrorScreen(
+                                                            "Halaman Kosong Dikesan",
+                                                            "Pelayan tidak memulangkan paparan aplikasi yang lengkap. Sila tekan Cuba Semula atau kemas kini Android System WebView."
+                                                    );
+                                                }
+                                            }
+                                    );
+                                }, 1800L);
+                            }
+                        }
+                );
             }
 
             @Override
@@ -276,13 +309,26 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
                 super.onReceivedHttpError(view, request, errorResponse);
-                if (request != null && request.isForMainFrame() && errorResponse != null && errorResponse.getStatusCode() >= 500) {
+                if (request != null && request.isForMainFrame() && errorResponse != null && errorResponse.getStatusCode() >= 400) {
+                    int code = errorResponse.getStatusCode();
                     pageFailed = true;
                     mainHandler.removeCallbacks(slowLoadRunnable);
-                    showErrorScreen(
-                            "Pelayan Sedang Diselenggara",
-                            "Pelayan memulangkan ralat sementara (" + errorResponse.getStatusCode() + "). Sila cuba semula sebentar lagi."
-                    );
+                    if (code == 404) {
+                        showErrorScreen(
+                                "Pelayan Aplikasi Belum Tersedia (404)",
+                                "Alamat pelayan IMRAN AI belum aktif atau sedang dikemas kini. Sila pastikan aplikasi telah diterbitkan (Publish), kemudian tekan Cuba Semula."
+                        );
+                    } else if (code >= 500) {
+                        showErrorScreen(
+                                "Pelayan Sedang Diselenggara (" + code + ")",
+                                "Pelayan memulangkan ralat sementara (" + code + "). Sila cuba semula sebentar lagi."
+                        );
+                    } else {
+                        showErrorScreen(
+                                "Akses Pelayan Gagal (" + code + ")",
+                                "Pelayan menolak permintaan (" + code + "). Sila semak sambungan atau log masuk semula, kemudian tekan Cuba Semula."
+                        );
+                    }
                 }
             }
 
@@ -320,11 +366,6 @@ public class MainActivity extends AppCompatActivity {
                 if (newProgress < 100) {
                     progressBar.setVisibility(View.VISIBLE);
                     progressBar.setProgress(newProgress);
-                    if (newProgress >= 85 && !pageFailed) {
-                        initialLoadDone = true;
-                        mainHandler.removeCallbacks(slowLoadRunnable);
-                        showContent();
-                    }
                 } else {
                     progressBar.setVisibility(View.GONE);
                 }

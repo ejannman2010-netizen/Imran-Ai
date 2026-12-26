@@ -60,14 +60,17 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() =>
-          caches.match(request).then(
-            (cached) =>
-              cached ||
-              caches.match('/index.html') ||
-              new Response(OFFLINE_HTML, {
-                headers: { 'Content-Type': 'text/html; charset=utf-8' },
-              })
-          )
+          caches.match(request).then((cached) => {
+            if (cached) return cached;
+            return caches.match('/index.html').then(
+              (indexCached) =>
+                indexCached ||
+                new Response(OFFLINE_HTML, {
+                  status: 503,
+                  headers: { 'Content-Type': 'text/html; charset=utf-8' },
+                })
+            );
+          })
         )
     );
     return;

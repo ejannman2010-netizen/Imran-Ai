@@ -1026,7 +1026,7 @@ export default function App() {
   const recentChats = chats.filter((c) => !c.archived).slice(0, 10);
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-hidden bg-[#09090b] text-zinc-100">
+    <div className="flex h-screen h-[100dvh] w-full overflow-hidden bg-[#09090b] text-zinc-100">
       {/* Hidden File Inputs */}
       <input
         ref={fileInputRef}
