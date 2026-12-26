@@ -1,13 +1,30 @@
 import 'dotenv/config';
 import express from 'express';
+import fs from 'fs';
 import http from 'http';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import JSZip from 'jszip';
 import { GoogleGenAI, LiveServerMessage, Modality } from '@google/genai';
 import { WebSocketServer, WebSocket } from 'ws';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
-const isProduction = process.env.NODE_ENV === 'production';
+const isDevMode = process.env.NODE_ENV === 'development';
+
+function resolveDistPath(): string {
+  const candidates = [
+    path.resolve(__dirname, 'dist'),
+    path.resolve(process.cwd(), 'dist'),
+  ];
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, 'index.html'))) {
+      return dir;
+    }
+  }
+  return candidates[0];
+}
 
 // Shared server-side Gemini clients (API key never leaves server)
 const ai = new GoogleGenAI({
@@ -1574,20 +1591,42 @@ async function startServer() {
     });
   });
 
-  // Serve built frontend in production, Vite middleware in dev
-  if (!isProduction) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
+  // Return JSON 404 for unknown API paths instead of falling through to index.html
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Endpoint API tidak ditemui.' });
+  });
+
+  // Serve Vite middleware only in explicit development mode; always serve built dist/ in production or when NODE_ENV is unset
+  const distPath = resolveDistPath();
+  const hasBuiltDist = fs.existsSync(path.join(distPath, 'index.html'));
+  let servingVite = false;
+
+  if (isDevMode) {
+    try {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+      servingVite = true;
+    } catch (err) {
+      console.warn('Vite middleware tidak tersedia, beralih ke binaan statik dist/:', err);
+    }
+  }
+
+  if (!servingVite) {
+    if (hasBuiltDist) {
+      app.use(express.static(distPath, { index: 'index.html' }));
+      app.get('*', (_req, res) => {
+        res.sendFile(path.join(distPath, 'index.html'));
+      });
+    } else {
+      console.error(`AMARAN: Fail binaan ${path.join(distPath, 'index.html')} tidak ditemui.`);
+      app.get('*', (_req, res) => {
+        res.status(503).send('Binaan produksi IMRAN AI (dist/index.html) belum ditemui. Sila jalankan npm run build.');
+      });
+    }
   }
 
   const server = http.createServer(app);
@@ -1705,7 +1744,9 @@ async function startServer() {
   });
 
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`IMRAN AI berjalan di http://localhost:${PORT}`);
+    console.log(
+      `IMRAN AI mendengar pada http://0.0.0.0:${PORT} (mode=${servingVite ? 'vite-dev' : 'production-static'}, dist=${hasBuiltDist ? distPath : 'MISSING'})`
+    );
   });
 }
 

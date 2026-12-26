@@ -156,6 +156,11 @@ public class MainActivity extends AppCompatActivity {
         defaultAppUrl = getString(R.string.app_url);
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         String savedUrl = prefs.getString(KEY_CUSTOM_URL, "");
+        // Auto-migrate away from stale preview Cloud Run URLs saved in earlier versions
+        if (savedUrl != null && (savedUrl.contains("ais-pre-uoskdpvuvwdkgyx5c6r552") || savedUrl.contains("ais-dev-uoskdpvuvwdkgyx5c6r552"))) {
+            prefs.edit().remove(KEY_CUSTOM_URL).apply();
+            savedUrl = "";
+        }
         setActiveAppUrl(isValidHttpsUrl(savedUrl) ? savedUrl : defaultAppUrl);
 
         retryButton.setOnClickListener(v -> loadAppSafely(true));
@@ -234,7 +239,7 @@ public class MainActivity extends AppCompatActivity {
     private void showChangeUrlDialog() {
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        input.setHint("https://nama-pelayan-anda.run.app");
+        input.setHint("https://imran-ai-technology.ai.studio");
         input.setText(appUrl);
         input.setTextColor(Color.WHITE);
         input.setHintTextColor(Color.parseColor("#71717A"));
@@ -300,6 +305,7 @@ public class MainActivity extends AppCompatActivity {
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setSupportMultipleWindows(false);
         settings.setTextZoom(100);
+        settings.setDefaultTextEncodingName("UTF-8");
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
         wv.setWebViewClient(new WebViewClient() {
@@ -317,6 +323,8 @@ public class MainActivity extends AppCompatActivity {
                 }
                 String host = url.getHost() != null ? url.getHost() : "";
                 if (host.equalsIgnoreCase(appOriginHost)
+                        || host.equalsIgnoreCase("imran-ai-technology.ai.studio")
+                        || host.endsWith(".ai.studio")
                         || host.endsWith("firebaseapp.com")
                         || host.endsWith("accounts.google.com")
                         || host.endsWith("gstatic.com")) {
@@ -620,6 +628,10 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        try {
+            CookieManager.getInstance().flush();
+        } catch (Exception ignored) {
+        }
         if (webView != null) webView.onPause();
         super.onPause();
     }

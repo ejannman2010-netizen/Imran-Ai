@@ -840,11 +840,17 @@ export const RemoteView: React.FC<{
 }> = ({ overlayEnabled, onToggleOverlay }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [copied, setCopied] = useState(false);
-  const [apkUrl, setApkUrl] = useState(() =>
-    typeof window !== 'undefined' && !window.location.origin.includes('localhost')
-      ? window.location.origin
-      : 'https://ais-pre-uoskdpvuvwdkgyx5c6r552-1019937991973.asia-southeast1.run.app'
-  );
+  const [apkUrl, setApkUrl] = useState(() => {
+    if (
+      typeof window !== 'undefined' &&
+      !window.location.origin.includes('localhost') &&
+      !window.location.origin.includes('ais-dev-') &&
+      !window.location.origin.includes('ais-pre-')
+    ) {
+      return window.location.origin;
+    }
+    return 'https://imran-ai-technology.ai.studio';
+  });
   const [apkBusy, setApkBusy] = useState(false);
   const [apkNotice, setApkNotice] = useState<string | null>(null);
 
