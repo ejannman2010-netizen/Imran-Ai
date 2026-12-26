@@ -18,7 +18,9 @@ export type SettingsTab =
   | 'codex'
   | 'privacy'
   | 'privacy_policy'
-  | 'terms';
+  | 'terms'
+  | 'contact'
+  | 'delete_account';
 
 export interface VoicePersona {
   id: string;

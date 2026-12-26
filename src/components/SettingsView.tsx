@@ -7,9 +7,11 @@ import {
   FileText,
   Lock,
   LogOut,
+  Mail,
   Play,
   Shield,
   Sliders,
+  Trash2,
   User,
   Users,
   Volume2,
@@ -27,6 +29,7 @@ interface Props {
   onSignOut: () => void;
   onSaveProfile: (updates: Partial<UserProfile>) => void;
   onClearLocalData: () => void;
+  onDeleteAccount: () => Promise<{ deletedAuth: boolean; requiresRecentLogin: boolean }>;
   onOpenCustomize: () => void;
 }
 
@@ -40,6 +43,8 @@ const SETTINGS_NAV: Array<{ id: SettingsTab; label: string; icon: React.ReactNod
   { id: 'privacy', label: 'Privasi', icon: <Shield className="h-4 w-4" /> },
   { id: 'privacy_policy', label: 'Privacy Policy', icon: <FileText className="h-4 w-4" /> },
   { id: 'terms', label: 'Terms of Service', icon: <FileText className="h-4 w-4" /> },
+  { id: 'contact', label: 'Hubungi Kami', icon: <Mail className="h-4 w-4" /> },
+  { id: 'delete_account', label: 'Padam Akaun', icon: <Trash2 className="h-4 w-4" /> },
 ];
 
 export const SettingsView: React.FC<Props> = ({
@@ -51,12 +56,18 @@ export const SettingsView: React.FC<Props> = ({
   onSignOut,
   onSaveProfile,
   onClearLocalData,
+  onDeleteAccount,
   onOpenCustomize,
 }) => {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [playingVoice, setPlayingVoice] = useState<string | null>(null);
   const [pinInput, setPinInput] = useState('');
   const [pinSaved, setPinSaved] = useState(false);
+
+  // Account deletion state
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteStatus, setDeleteStatus] = useState<string | null>(null);
 
   // Codex quick project generator
   const [projectName, setProjectName] = useState('imran-starter-app');
@@ -427,6 +438,12 @@ export const SettingsView: React.FC<Props> = ({
                     Baca Privacy Policy Penuh
                   </a>
                 </div>
+                <p className="mt-3 text-xs text-zinc-400">
+                  Organisasi: <span className="font-medium text-zinc-200">IMRAN AI Technologies</span> · E-mel rasmi:{' '}
+                  <a href="mailto:imranaitechnologies@gmail.com" className="text-violet-300 underline decoration-violet-400/40">
+                    imranaitechnologies@gmail.com
+                  </a>
+                </p>
               </div>
             </div>
           )}
@@ -442,6 +459,108 @@ export const SettingsView: React.FC<Props> = ({
               </p>
               <p>
                 Maklumat carian web semasa disediakan melalui penyambung pihak ketiga; sila sahkan fakta kritikal seperti kesihatan, kewangan, dan perundangan daripada sumber rasmi.
+              </p>
+              <p className="pt-2 text-xs text-zinc-400">
+                Pertanyaan rasmi: <span className="font-medium text-violet-300">IMRAN AI Technologies</span> ·{' '}
+                <a href="mailto:imranaitechnologies@gmail.com" className="text-violet-300 underline decoration-violet-400/40">
+                  imranaitechnologies@gmail.com
+                </a>
+              </p>
+            </div>
+          )}
+
+          {tab === 'contact' && (
+            <div className="space-y-4 text-sm leading-relaxed text-zinc-300">
+              <h2 className="text-lg font-semibold text-white">Hubungi Kami (Contact Us)</h2>
+              <p>
+                Ada soalan, maklum balas, laporan ralat, atau permintaan sokongan akaun untuk IMRAN AI? Hubungi pasukan rasmi kami terus melalui e-mel.
+              </p>
+              <div className="rounded-2xl border border-violet-500/25 bg-[#09090b] p-4 space-y-2">
+                <p className="text-xs font-medium text-zinc-400">Organisasi</p>
+                <p className="text-base font-semibold text-white">IMRAN AI Technologies</p>
+                <p className="pt-2 text-xs font-medium text-zinc-400">E-mel Sokongan Rasmi</p>
+                <a
+                  href="mailto:imranaitechnologies@gmail.com?subject=Sokongan%20IMRAN%20AI"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-violet-300 underline decoration-violet-400/40 hover:text-violet-200"
+                >
+                  <Mail className="h-4 w-4" />
+                  imranaitechnologies@gmail.com
+                </a>
+              </div>
+              <a
+                href="mailto:imranaitechnologies@gmail.com?subject=Sokongan%20IMRAN%20AI"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-violet-600 px-5 text-sm font-medium text-white transition hover:bg-violet-500"
+              >
+                <Mail className="h-4 w-4" />
+                Hantar E-mel Sekarang
+              </a>
+            </div>
+          )}
+
+          {tab === 'delete_account' && (
+            <div className="space-y-4 text-sm leading-relaxed text-zinc-300">
+              <h2 className="text-lg font-semibold text-rose-300">Padam Akaun & Data Pengguna</h2>
+              <p>
+                Tindakan ini akan memadam semua sejarah sembang, memori jangka panjang, projek, Skills, fail pustaka, dan profil anda daripada Firebase secara kekal.
+              </p>
+              {isAuthenticated ? (
+                <div className="space-y-3 rounded-2xl border border-rose-500/30 bg-rose-500/[0.06] p-4">
+                  <p className="text-xs text-rose-200">
+                    Untuk mengesahkan pemadaman kekal bagi akaun <span className="font-semibold">{profile.email || profile.displayName}</span>, taip <span className="font-mono font-semibold">PADAM</span> di bawah.
+                  </p>
+                  <input
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="Taip PADAM"
+                    className="min-h-[42px] w-full max-w-xs rounded-xl border border-rose-500/35 bg-[#09090b] px-3.5 text-sm text-white focus:border-rose-400 focus:outline-none"
+                  />
+                  <div>
+                    <button
+                      type="button"
+                      disabled={deleteConfirmText.trim().toUpperCase() !== 'PADAM' || deleteBusy}
+                      onClick={async () => {
+                        setDeleteBusy(true);
+                        setDeleteStatus(null);
+                        try {
+                          const res = await onDeleteAccount();
+                          setDeleteConfirmText('');
+                          if (res.deletedAuth) {
+                            setDeleteStatus('Akaun dan semua data anda telah berjaya dipadam secara kekal.');
+                          } else if (res.requiresRecentLogin) {
+                            setDeleteStatus('Semua data Firestore telah dipadam. Sila log masuk semula sebentar untuk melengkapkan pemadaman akaun Firebase Auth.');
+                          }
+                        } catch (err) {
+                          setDeleteStatus(err instanceof Error ? err.message : 'Gagal memadam akaun buat masa ini.');
+                        } finally {
+                          setDeleteBusy(false);
+                        }
+                      }}
+                      className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-rose-600 px-5 text-sm font-medium text-white transition hover:bg-rose-500 disabled:opacity-45"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      {deleteBusy ? 'Memadam Akaun...' : 'Padam Akaun Kekal'}
+                    </button>
+                  </div>
+                  {deleteStatus && (
+                    <p className="text-xs text-rose-100">{deleteStatus}</p>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#09090b] p-4">
+                  <p className="text-xs text-zinc-400">
+                    Anda sedang berada dalam mod tetamu. Anda boleh mengosongkan cache tempatan di peranti ini atau menghubungi kami untuk permintaan pemadaman data akaun berdaftar.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onClearLocalData}
+                    className="min-h-[40px] rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 text-xs font-medium text-rose-200 hover:bg-rose-500/20"
+                  >
+                    Kosongkan Data Tempatan
+                  </button>
+                </div>
+              )}
+              <p className="text-xs text-zinc-500">
+                Perlukan bantuan manual? E-mel <a href="mailto:imranaitechnologies@gmail.com?subject=Permintaan%20Padam%20Akaun%20IMRAN%20AI" className="text-violet-300 underline">imranaitechnologies@gmail.com</a>
               </p>
             </div>
           )}

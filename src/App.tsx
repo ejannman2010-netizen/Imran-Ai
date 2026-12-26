@@ -72,6 +72,7 @@ import {
   deleteMemory,
   deleteProject,
   deleteSkill,
+  deleteUserAccountData,
   fetchSharedChat,
   getOrCreateProfile,
   hashPin,
@@ -1290,6 +1291,26 @@ export default function App() {
           </div>
         </header>
 
+        {!isOnline && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+            <span>Tiada sambungan internet. Sesetengah ciri AI dan penyegerakan Firebase memerlukan internet.</span>
+            <button
+              type="button"
+              onClick={() => {
+                if (navigator.onLine) {
+                  testConnection();
+                  showToast('Sambungan dipulihkan.');
+                } else {
+                  window.location.reload();
+                }
+              }}
+              className="rounded-lg bg-amber-500/20 px-3 py-1 font-medium text-amber-100 hover:bg-amber-500/30"
+            >
+              Cuba Semula
+            </button>
+          </div>
+        )}
+
         {/* Inline In-Chat Search */}
         {view === 'chat' && inChatSearchOpen && (
           <div className="flex items-center gap-2 border-b border-white/[0.06] bg-[#110f19] px-4 py-2">
@@ -1765,6 +1786,29 @@ export default function App() {
               onClearLocalData={() => {
                 localStorage.clear();
                 showToast('Cache tempatan dikosongkan.');
+              }}
+              onDeleteAccount={async () => {
+                if (!firebaseUser) {
+                  localStorage.clear();
+                  return { deletedAuth: false, requiresRecentLogin: false };
+                }
+                const result = await deleteUserAccountData(firebaseUser.uid);
+                setChats([]);
+                setMessagesByChat({});
+                setActiveChatId(null);
+                setMemories([]);
+                setProjects([]);
+                setSkills([]);
+                setLibrary([]);
+                setImages([]);
+                localStorage.clear();
+                if (result.deletedAuth) {
+                  showToast('Akaun & data dipadam secara kekal.');
+                }
+                return {
+                  deletedAuth: result.deletedAuth,
+                  requiresRecentLogin: result.requiresRecentLogin,
+                };
               }}
               onOpenCustomize={() => setView('customize')}
             />

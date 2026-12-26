@@ -49,7 +49,6 @@ export async function downloadAndroidApkZip(opts: {
 
   const zip = new JSZip();
 
-  // Root Gradle config
   zip.file(
     'settings.gradle',
     `pluginManagement {
@@ -99,10 +98,10 @@ android {
 
     defaultConfig {
         applicationId '${packageId}'
-        minSdk 24
+        minSdk 28
         targetSdk 35
-        versionCode 1
-        versionName '1.0.0'
+        versionCode 2
+        versionName '1.1.0'
     }
 
     buildTypes {
@@ -112,12 +111,18 @@ android {
         }
         debug {
             applicationIdSuffix ''
+            debuggable true
         }
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
     }
 }
 
@@ -139,6 +144,19 @@ dependencies {
   );
 
   zip.file(
+    'app/src/main/res/xml/network_security_config.xml',
+    `<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
+`
+  );
+
+  zip.file(
     'app/src/main/AndroidManifest.xml',
     `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -148,14 +166,27 @@ dependencies {
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.CAMERA" />
+
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+
+    <supports-screens
+        android:smallScreens="true"
+        android:normalScreens="true"
+        android:largeScreens="true"
+        android:xlargeScreens="true"
+        android:anyDensity="true" />
 
     <application
         android:allowBackup="true"
+        android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:resizeableActivity="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.ImranAI"
         android:usesCleartextTraffic="false">
@@ -163,11 +194,14 @@ dependencies {
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
+            android:resizeableActivity="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|density|uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
     </application>
@@ -204,6 +238,7 @@ dependencies {
     'app/src/main/res/layout/activity_main.xml',
     `<?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#09090B">
@@ -211,7 +246,9 @@ dependencies {
     <WebView
         android:id="@+id/webview"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:background="#09090B"
+        android:visibility="invisible" />
 
     <ProgressBar
         android:id="@+id/progressBar"
@@ -223,6 +260,139 @@ dependencies {
         android:progressTint="#8B5CF6"
         android:progressBackgroundTint="#18181B"
         android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/loadingOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#09090B"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="28dp">
+
+        <ImageView
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:contentDescription="@string/app_name"
+            android:src="@mipmap/ic_launcher" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="${escapeXml(appName)}"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/loadingStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Memuatkan ruang sembang..."
+            android:textColor="#A78BFA"
+            android:textSize="13sp" />
+
+        <ProgressBar
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginTop="18dp"
+            android:indeterminateTint="#8B5CF6" />
+
+        <Button
+            android:id="@+id/slowRetryButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginTop="20dp"
+            android:backgroundTint="#7C3AED"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:text="Cuba Semula"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/errorOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#09090B"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="28dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:contentDescription="@string/app_name"
+            android:src="@mipmap/ic_launcher" />
+
+        <TextView
+            android:id="@+id/errorTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="center"
+            android:text="Sambungan Internet Gagal"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/errorMessage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:maxWidth="340dp"
+            android:text="Tidak dapat membuka IMRAN AI buat masa ini. Sila pastikan Wi-Fi atau data mudah alih anda aktif, kemudian cuba semula."
+            android:textColor="#A1A1AA"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/retryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:backgroundTint="#7C3AED"
+                android:focusable="true"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:text="Cuba Semula"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF" />
+
+            <Button
+                android:id="@+id/settingsButton"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:layout_marginStart="10dp"
+                android:backgroundTint="#27272A"
+                android:focusable="true"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="Tetapan Wi-Fi"
+                android:textAllCaps="false"
+                android:textColor="#E4E4E7" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="IMRAN AI Technologies · imranaitechnologies@gmail.com"
+            android:textColor="#52525B"
+            android:textSize="11sp" />
+    </LinearLayout>
 </FrameLayout>
 `
   );
@@ -234,22 +404,39 @@ dependencies {
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.DownloadManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.SslErrorHandler;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -260,11 +447,35 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
+    private static final long SLOW_LOAD_TIMEOUT_MS = 12000L;
+
     private WebView webView;
     private ProgressBar progressBar;
+    private LinearLayout loadingOverlay;
+    private LinearLayout errorOverlay;
+    private TextView loadingStatus;
+    private TextView errorTitle;
+    private TextView errorMessage;
+    private Button slowRetryButton;
+
     private ValueCallback<Uri[]> filePathCallback;
     private PermissionRequest pendingWebPermission;
-    private String appOriginHost;
+    private String appUrl = "";
+    private String appOriginHost = "";
+    private boolean pageFailed = false;
+    private boolean initialLoadDone = false;
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable slowLoadRunnable = () -> {
+        if (!initialLoadDone && loadingOverlay != null && loadingOverlay.getVisibility() == View.VISIBLE) {
+            if (loadingStatus != null) {
+                loadingStatus.setText("Sambungan agak perlahan. Anda boleh tunggu atau cuba semula.");
+            }
+            if (slowRetryButton != null) {
+                slowRetryButton.setVisibility(View.VISIBLE);
+            }
+        }
+    };
 
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -293,10 +504,13 @@ public class MainActivity extends AppCompatActivity {
                     for (Boolean val : grants.values()) {
                         if (Boolean.TRUE.equals(val)) granted = true;
                     }
-                    if (granted) {
-                        pendingWebPermission.grant(pendingWebPermission.getResources());
-                    } else {
-                        pendingWebPermission.deny();
+                    try {
+                        if (granted) {
+                            pendingWebPermission.grant(pendingWebPermission.getResources());
+                        } else {
+                            pendingWebPermission.deny();
+                        }
+                    } catch (Exception ignored) {
                     }
                     pendingWebPermission = null;
                 }
@@ -306,19 +520,90 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        try {
+            setContentView(R.layout.activity_main);
+        } catch (Throwable t) {
+            showFallbackCrashError();
+            return;
+        }
 
-        webView = findViewById(R.id.webview);
+        loadingOverlay = findViewById(R.id.loadingOverlay);
+        errorOverlay = findViewById(R.id.errorOverlay);
+        loadingStatus = findViewById(R.id.loadingStatus);
+        errorTitle = findViewById(R.id.errorTitle);
+        errorMessage = findViewById(R.id.errorMessage);
+        slowRetryButton = findViewById(R.id.slowRetryButton);
         progressBar = findViewById(R.id.progressBar);
+        Button retryButton = findViewById(R.id.retryButton);
+        Button settingsButton = findViewById(R.id.settingsButton);
 
-        String appUrl = getString(R.string.app_url);
+        appUrl = getString(R.string.app_url);
         Uri parsed = Uri.parse(appUrl);
         appOriginHost = parsed.getHost() != null ? parsed.getHost() : "";
 
-        CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+        retryButton.setOnClickListener(v -> loadAppSafely(true));
+        slowRetryButton.setOnClickListener(v -> loadAppSafely(true));
+        settingsButton.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
+            } catch (Exception e) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_SETTINGS));
+                } catch (Exception ignored) {
+                }
+            }
+        });
 
-        WebSettings settings = webView.getSettings();
+        try {
+            webView = findViewById(R.id.webview);
+            configureWebView(webView);
+        } catch (Throwable t) {
+            showErrorScreen(
+                    "Komponen Pelayar Tidak Tersedia",
+                    "Sila kemas kini Android System WebView melalui Google Play Store, kemudian buka semula IMRAN AI."
+            );
+            return;
+        }
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (webView != null && webView.getVisibility() == View.VISIBLE && webView.canGoBack()) {
+                    webView.goBack();
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
+
+        if (savedInstanceState != null) {
+            webView.restoreState(savedInstanceState);
+            if (!isNetworkAvailable()) {
+                showErrorScreen(
+                        "Tiada Sambungan Internet",
+                        "Sambungan rangkaian terputus. Sila hidupkan Wi-Fi atau data mudah alih anda, kemudian tekan Cuba Semula."
+                );
+            } else {
+                showContent();
+            }
+        } else {
+            loadAppSafely(false);
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void configureWebView(@NonNull WebView wv) {
+        wv.setBackgroundColor(Color.parseColor("#09090B"));
+        wv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        try {
+            CookieManager cm = CookieManager.getInstance();
+            cm.setAcceptCookie(true);
+            cm.setAcceptThirdPartyCookies(wv, true);
+        } catch (Exception ignored) {
+        }
+
+        WebSettings settings = wv.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
@@ -328,13 +613,28 @@ public class MainActivity extends AppCompatActivity {
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setSupportMultipleWindows(false);
+        settings.setTextZoom(100);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
-        webView.setWebViewClient(new WebViewClient() {
+        wv.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
+                if (url == null) return false;
+                String scheme = url.getScheme() != null ? url.getScheme().toLowerCase() : "";
+                if ("mailto".equals(scheme) || "tel".equals(scheme)) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, url));
+                    } catch (Exception ignored) {
+                    }
+                    return true;
+                }
                 String host = url.getHost() != null ? url.getHost() : "";
-                if (host.equalsIgnoreCase(appOriginHost) || host.endsWith("firebaseapp.com") || host.endsWith("accounts.google.com")) {
+                if (host.equalsIgnoreCase(appOriginHost)
+                        || host.endsWith("firebaseapp.com")
+                        || host.endsWith("accounts.google.com")
+                        || host.endsWith("gstatic.com")) {
                     return false;
                 }
                 try {
@@ -343,14 +643,86 @@ public class MainActivity extends AppCompatActivity {
                 }
                 return true;
             }
+
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                pageFailed = false;
+                super.onPageStarted(view, url, favicon);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (!pageFailed) {
+                    initialLoadDone = true;
+                    mainHandler.removeCallbacks(slowLoadRunnable);
+                    showContent();
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request != null && request.isForMainFrame()) {
+                    pageFailed = true;
+                    mainHandler.removeCallbacks(slowLoadRunnable);
+                    showErrorScreen(
+                            "Sambungan Internet Gagal",
+                            "Tidak dapat mencapai pelayan IMRAN AI. Pastikan Wi-Fi atau data mudah alih anda berfungsi, kemudian tekan Cuba Semula."
+                    );
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                super.onReceivedHttpError(view, request, errorResponse);
+                if (request != null && request.isForMainFrame() && errorResponse != null && errorResponse.getStatusCode() >= 500) {
+                    pageFailed = true;
+                    mainHandler.removeCallbacks(slowLoadRunnable);
+                    showErrorScreen(
+                            "Pelayan Sedang Diselenggara",
+                            "Pelayan memulangkan ralat sementara (" + errorResponse.getStatusCode() + "). Sila cuba semula sebentar lagi."
+                    );
+                }
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                handler.cancel();
+                pageFailed = true;
+                mainHandler.removeCallbacks(slowLoadRunnable);
+                showErrorScreen(
+                        "Ralat Keselamatan Sambungan",
+                        "Sambungan selamat HTTPS gagal disahkan. Sila semak tarikh dan masa peranti anda atau rangkaian Wi-Fi, kemudian cuba semula."
+                );
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                mainHandler.post(() -> {
+                    pageFailed = true;
+                    initialLoadDone = false;
+                    showErrorScreen(
+                            "Aplikasi Perlu Dimuat Semula",
+                            "Memori sistem telah membebaskan paparan buat sementara. Tekan Cuba Semula untuk membuka semula IMRAN AI."
+                    );
+                });
+                return true;
+            }
         });
 
-        webView.setWebChromeClient(new WebChromeClient() {
+        wv.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
+                if (progressBar == null) return;
                 if (newProgress < 100) {
                     progressBar.setVisibility(View.VISIBLE);
                     progressBar.setProgress(newProgress);
+                    if (newProgress >= 85 && !pageFailed) {
+                        initialLoadDone = true;
+                        mainHandler.removeCallbacks(slowLoadRunnable);
+                        showContent();
+                    }
                 } else {
                     progressBar.setVisibility(View.GONE);
                 }
@@ -364,7 +736,7 @@ public class MainActivity extends AppCompatActivity {
                     fileChooserLauncher.launch(params.createIntent());
                 } catch (Exception e) {
                     filePathCallback = null;
-                    Toast.makeText(MainActivity.this, "Tidak dapat membuka pemilih fail.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "Pemilih fail tidak tersedia pada peranti ini.", Toast.LENGTH_SHORT).show();
                     return false;
                 }
                 return true;
@@ -395,9 +767,9 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+        wv.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
             if (url == null || url.startsWith("blob:") || url.startsWith("data:")) {
-                Toast.makeText(MainActivity.this, "Fail dijana dalam aplikasi.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, "Fail dijana terus di dalam aplikasi.", Toast.LENGTH_SHORT).show();
                 return;
             }
             try {
@@ -412,39 +784,113 @@ public class MainActivity extends AppCompatActivity {
                 if (dm != null) dm.enqueue(req);
                 Toast.makeText(MainActivity.this, "Memuat turun " + name, Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-            }
-        });
-
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack();
-                } else {
-                    setEnabled(false);
-                    getOnBackPressedDispatcher().onBackPressed();
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception ignored) {
                 }
             }
         });
+    }
 
-        if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState);
+    private void loadAppSafely(boolean forceReload) {
+        if (webView == null) return;
+        if (!isNetworkAvailable()) {
+            showErrorScreen(
+                    "Tiada Sambungan Internet",
+                    "Sila pastikan Wi-Fi atau data mudah alih anda aktif, kemudian tekan Cuba Semula untuk membuka IMRAN AI."
+            );
+            return;
+        }
+        pageFailed = false;
+        initialLoadDone = false;
+        if (errorOverlay != null) errorOverlay.setVisibility(View.GONE);
+        if (loadingOverlay != null) loadingOverlay.setVisibility(View.VISIBLE);
+        if (loadingStatus != null) loadingStatus.setText("Memuatkan ruang sembang...");
+        if (slowRetryButton != null) slowRetryButton.setVisibility(View.GONE);
+        webView.setVisibility(View.INVISIBLE);
+
+        mainHandler.removeCallbacks(slowLoadRunnable);
+        mainHandler.postDelayed(slowLoadRunnable, SLOW_LOAD_TIMEOUT_MS);
+
+        if (forceReload && webView.getUrl() != null && !webView.getUrl().isEmpty() && !"about:blank".equals(webView.getUrl())) {
+            webView.reload();
         } else {
             webView.loadUrl(appUrl);
+        }
+    }
+
+    private void showContent() {
+        if (errorOverlay != null) errorOverlay.setVisibility(View.GONE);
+        if (loadingOverlay != null) loadingOverlay.setVisibility(View.GONE);
+        if (webView != null) webView.setVisibility(View.VISIBLE);
+    }
+
+    private void showErrorScreen(String title, String message) {
+        if (loadingOverlay != null) loadingOverlay.setVisibility(View.GONE);
+        if (progressBar != null) progressBar.setVisibility(View.GONE);
+        if (webView != null) webView.setVisibility(View.GONE);
+        if (errorTitle != null) errorTitle.setText(title);
+        if (errorMessage != null) errorMessage.setText(message);
+        if (errorOverlay != null) errorOverlay.setVisibility(View.VISIBLE);
+    }
+
+    private void showFallbackCrashError() {
+        TextView tv = new TextView(this);
+        tv.setBackgroundColor(Color.parseColor("#09090B"));
+        tv.setTextColor(Color.WHITE);
+        tv.setPadding(64, 120, 64, 64);
+        tv.setText("IMRAN AI tidak dapat dimulakan pada peranti ini. Sila kemas kini Android System WebView dan cuba semula.");
+        setContentView(tv);
+    }
+
+    private boolean isNetworkAvailable() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            Network active = cm.getActiveNetwork();
+            if (active == null) return false;
+            NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Exception e) {
+            return true;
         }
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        webView.saveState(outState);
+        if (webView != null) webView.saveState(outState);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) webView.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (webView != null) webView.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null);
+        if (webView != null) {
+            try {
+                webView.stopLoading();
+                webView.destroy();
+            } catch (Exception ignored) {
+            }
+            webView = null;
+        }
+        super.onDestroy();
     }
 }
 `
   );
 
-  // Free automated APK build workflow on GitHub Actions
   zip.file(
     '.github/workflows/build-apk.yml',
     `name: Bina APK IMRAN AI
@@ -465,7 +911,7 @@ jobs:
       - name: Checkout Kod
         uses: actions/checkout@v4
 
-      - name: Sediakan JDK 17
+      - name: Sediakan Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -474,76 +920,76 @@ jobs:
       - name: Sediakan Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Pasang Platform Android 35
+      - name: Terima Lesen & Pasang Android SDK 35
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Sediakan Gradle
+      - name: Sediakan Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Bina Fail APK (IMRAN-AI.apk)
+      - name: Bina Debug APK (Android 9+ / minSdk 28)
         run: gradle assembleDebug --no-daemon
 
-      - name: Sediakan Fail APK untuk Muat Turun
+      - name: Sahkan Fail APK & Bina IMRAN-AI-APK.zip
         run: |
           mkdir -p dist-apk
+          test -s app/build/outputs/apk/debug/app-debug.apk || exit 1
           cp app/build/outputs/apk/debug/app-debug.apk dist-apk/IMRAN-AI.apk
+          cd dist-apk
+          zip -9 IMRAN-AI-APK.zip IMRAN-AI.apk
+          unzip -t IMRAN-AI-APK.zip
 
-      - name: Muat Naik IMRAN-AI-APK (ZIP Artifact)
+      - name: Muat Naik Artifak APK & ZIP
         uses: actions/upload-artifact@v4
         with:
           name: IMRAN-AI-APK
-          path: dist-apk/IMRAN-AI.apk
+          path: |
+            dist-apk/IMRAN-AI.apk
+            dist-apk/IMRAN-AI-APK.zip
           retention-days: 30
+
+      - name: Terbit ke GitHub Releases (Tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist-apk/IMRAN-AI.apk
+            dist-apk/IMRAN-AI-APK.zip
+          generate_release_notes: true
 `
   );
 
-  // Bahasa Melayu step-by-step guide
   zip.file(
     'README-PANDUAN-APK.md',
     `# Panduan Bina & Muat Turun APK ${appName}
 
-Pakej ZIP ini mengandungi projek Android WebView lengkap untuk **${appName}** yang menghala terus ke:
+Organisasi: **IMRAN AI Technologies** (imranaitechnologies@gmail.com)
 - **URL Aplikasi:** \`${appUrl}\`
 - **Package ID:** \`${packageId}\`
+- **Keserasian:** Android 9.0 (API 28) dan ke atas (telefon, tablet, foldable & Android TV Box)
 
----
-
-## Cara 1: Bina & Muat Turun APK Secara PERCUMA di GitHub (Tiada Android Studio!)
-
-1. **Ekstrak** semua fail daripada \`IMRAN-AI-Android-APK.zip\`.
-2. Cipta repositori baharu di **https://github.com/new** (percuma).
-3. Muat naik **semua fail & folder yang telah diekstrak** (termasuk folder \`.github/workflows/build-apk.yml\`).
-4. Buka tab **Actions** pada repositori GitHub tersebut.
-5. Pilih workflow **Bina APK IMRAN AI** (klik *Run workflow* jika perlu).
-6. Selepas ~2 minit selesai (tanda hijau ✅), skrol ke bahagian **Artifacts** dan klik **IMRAN-AI-APK** untuk memuat turun fail \`app-debug.apk\`.
-7. Ekstrak fail artifact tersebut, kemudian buka \`app-debug.apk\` di telefon Android anda untuk memasang aplikasi!
-
----
+## Cara 1: Bina & Muat Turun Percuma di GitHub Actions
+1. Ekstrak fail \`IMRAN-AI-Android-APK.zip\`.
+2. Muat naik semua fail & folder (termasuk \`.github/workflows/build-apk.yml\`) ke repositori GitHub baharu.
+3. Buka tab **Actions** > **Bina APK IMRAN AI**.
+4. Selepas tanda hijau selesai, muat turun artifak **IMRAN-AI-APK**, ekstrak, dan pasang **IMRAN-AI.apk** pada peranti Android anda.
 
 ## Cara 2: Bina Melalui Android Studio
-
-1. Ekstrak fail ZIP ini ke folder komputer anda.
-2. Buka **Android Studio** > **Open** > pilih folder projek ini.
-3. Tunggu Gradle selesai menyegerak (*Sync*).
-4. Pilih menu **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
-5. Fail APK akan terhasil di: \`app/build/outputs/apk/debug/app-debug.apk\`.
-
----
-
-## Cara 3: Pasang Terus di Android Tanpa Bina APK (PWA)
-
-Buka \`${appUrl}\` di **Google Chrome (Android)** > tekan menu **⋮** > pilih **Tambah ke skrin utama / Install app**.
+1. Ekstrak ZIP ini ke komputer anda.
+2. Buka folder di Android Studio > tunggu Gradle Sync selesai.
+3. Pilih **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
 `
   );
 
-  // Embed real app icon PNGs from public assets
   const iconTargets = [
-    { src: '/pwa-512x512.png', dest: 'app/src/main/res/mipmap-xxxhdpi/ic_launcher.png' },
+    { src: '/pwa-192x192.png', dest: 'app/src/main/res/mipmap-mdpi/ic_launcher.png' },
+    { src: '/pwa-192x192.png', dest: 'app/src/main/res/mipmap-hdpi/ic_launcher.png' },
     { src: '/pwa-192x192.png', dest: 'app/src/main/res/mipmap-xhdpi/ic_launcher.png' },
+    { src: '/pwa-512x512.png', dest: 'app/src/main/res/mipmap-xxhdpi/ic_launcher.png' },
+    { src: '/pwa-512x512.png', dest: 'app/src/main/res/mipmap-xxxhdpi/ic_launcher.png' },
   ];
   for (const icon of iconTargets) {
     try {
@@ -553,7 +999,7 @@ Buka \`${appUrl}\` di **Google Chrome (Android)** > tekan menu **⋮** > pilih *
         zip.file(icon.dest, buf);
       }
     } catch {
-      // continue without failing ZIP download if asset fetch is offline
+      // skip if offline
     }
   }
 

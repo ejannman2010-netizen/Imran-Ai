@@ -7,6 +7,7 @@ import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
   updateProfile,
+  deleteUser,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
 import {
@@ -823,3 +824,70 @@ export async function fetchSharedChat(shareId: string): Promise<{ title: string;
     return null;
   }
 }
+
+// ---- Real Account & User Data Deletion ----
+export async function deleteUserAccountData(uid: string): Promise<{
+  deletedDocs: number;
+  deletedAuth: boolean;
+  requiresRecentLogin: boolean;
+}> {
+  let deletedDocs = 0;
+
+  // Delete all chat threads and their messages
+  const chatsSnap = await getDocs(query(collection(db, 'chats'), where('userId', '==', uid), limit(100)));
+  for (const chatDoc of chatsSnap.docs) {
+    const msgsSnap = await getDocs(
+      query(collection(db, 'chats', chatDoc.id, 'messages'), where('userId', '==', uid), limit(200))
+    );
+    const batch = writeBatch(db);
+    msgsSnap.docs.forEach((m) => {
+      batch.delete(m.ref);
+      deletedDocs += 1;
+    });
+    batch.delete(chatDoc.ref);
+    deletedDocs += 1;
+    await batch.commit();
+  }
+
+  // Delete user-scoped top-level collections
+  const collections = ['memories', 'projects', 'skills', 'library', 'images', 'shares'];
+  for (const colName of collections) {
+    const snap = await getDocs(query(collection(db, colName), where('userId', '==', uid), limit(150)));
+    if (snap.empty) continue;
+    const batch = writeBatch(db);
+    snap.docs.forEach((d) => {
+      batch.delete(d.ref);
+      deletedDocs += 1;
+    });
+    await batch.commit();
+  }
+
+  // Delete profile doc
+  try {
+    await deleteDoc(doc(db, 'users', uid));
+    deletedDocs += 1;
+  } catch {
+    // ignore if profile doc already absent
+  }
+
+  // Delete Firebase Auth account if signed in as matching user
+  let deletedAuth = false;
+  let requiresRecentLogin = false;
+  const currentUser = auth.currentUser;
+  if (currentUser && currentUser.uid === uid) {
+    try {
+      await deleteUser(currentUser);
+      deletedAuth = true;
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/requires-recent-login') {
+        requiresRecentLogin = true;
+      } else {
+        throw err;
+      }
+    }
+  }
+
+  return { deletedDocs, deletedAuth, requiresRecentLogin };
+}
+

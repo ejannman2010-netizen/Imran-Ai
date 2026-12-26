@@ -10,24 +10,58 @@ permissions:
   contents: write
 
 jobs:
-  build-android-apk:
+  build-web-pwa:
+    name: Ujian & Binaan Web PWA
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Kod
         uses: actions/checkout@v4
 
-      - name: Salin Ikon Aplikasi
+      - name: Sediakan Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Pasang Kebergantungan
+        run: npm ci
+
+      - name: Semakan TypeScript
+        run: npm run lint
+
+      - name: Bina Web & PWA
+        run: npm run build
+
+      - name: Muat Naik Artifak Web PWA
+        uses: actions/upload-artifact@v4
+        with:
+          name: IMRAN-AI-Web-PWA
+          path: dist/
+          retention-days: 14
+
+  build-android-apk:
+    name: Bina Debug APK & ZIP (Android 9+)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Kod
+        uses: actions/checkout@v4
+
+      - name: Sediakan Ikon Aplikasi
         run: |
-          mkdir -p android-apk/app/src/main/res/mipmap-xxxhdpi
-          mkdir -p android-apk/app/src/main/res/mipmap-xhdpi
-          if [ -f public/pwa-512x512.png ]; then
-            cp public/pwa-512x512.png android-apk/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          fi
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "android-apk/app/src/main/res/$dir"
+          done
           if [ -f public/pwa-192x192.png ]; then
+            cp public/pwa-192x192.png android-apk/app/src/main/res/mipmap-mdpi/ic_launcher.png
+            cp public/pwa-192x192.png android-apk/app/src/main/res/mipmap-hdpi/ic_launcher.png
             cp public/pwa-192x192.png android-apk/app/src/main/res/mipmap-xhdpi/ic_launcher.png
           fi
+          if [ -f public/pwa-512x512.png ]; then
+            cp public/pwa-512x512.png android-apk/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+            cp public/pwa-512x512.png android-apk/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          fi
 
-      - name: Sediakan JDK 17
+      - name: Sediakan Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -36,28 +70,46 @@ jobs:
       - name: Sediakan Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Pasang Platform Android 35
+      - name: Terima Lesen & Pasang Android SDK 35
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Sediakan Gradle
+      - name: Sediakan Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Bina Fail APK (IMRAN-AI.apk)
+      - name: Bina Debug APK (minSdk 28 / Android 9+)
         working-directory: android-apk
         run: gradle assembleDebug --no-daemon
 
-      - name: Sediakan Fail APK untuk Muat Turun
+      - name: Sahkan Fail APK & Bina IMRAN-AI-APK.zip
         run: |
           mkdir -p dist-apk
-          cp android-apk/app/build/outputs/apk/debug/app-debug.apk dist-apk/IMRAN-AI.apk
+          APK_SRC="android-apk/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK_SRC" || (echo "RALAT: Fail APK tidak dijumpai atau kosong!" && exit 1)
+          cp "$APK_SRC" dist-apk/IMRAN-AI.apk
+          ls -lh dist-apk/IMRAN-AI.apk
+          cd dist-apk
+          zip -9 IMRAN-AI-APK.zip IMRAN-AI.apk
+          unzip -t IMRAN-AI-APK.zip
+          ls -lh IMRAN-AI-APK.zip
 
-      - name: Muat Naik IMRAN-AI-APK (ZIP Artifact)
+      - name: Muat Naik Artifak APK & ZIP
         uses: actions/upload-artifact@v4
         with:
           name: IMRAN-AI-APK
-          path: dist-apk/IMRAN-AI.apk
+          path: |
+            dist-apk/IMRAN-AI.apk
+            dist-apk/IMRAN-AI-APK.zip
           retention-days: 30
+
+      - name: Terbit ke GitHub Releases (Tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist-apk/IMRAN-AI.apk
+            dist-apk/IMRAN-AI-APK.zip
+          generate_release_notes: true
