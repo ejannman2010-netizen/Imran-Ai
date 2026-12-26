@@ -1152,14 +1152,23 @@ jobs:
             dist-apk/IMRAN-AI-APK.zip
           retention-days: 30
 
-      - name: Terbit ke GitHub Releases (Tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Terbit Pautan Muat Turun Terus APK (GitHub Releases)
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: \${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest' }}
+          name: \${{ startsWith(github.ref, 'refs/tags/v') && format('IMRAN AI {0}', github.ref_name) || format('IMRAN AI APK Terkini (#{0})', github.run_number) }}
+          target_commitish: \${{ github.sha }}
+          make_latest: 'true'
           files: |
             dist-apk/IMRAN-AI.apk
             dist-apk/IMRAN-AI-APK.zip
-          generate_release_notes: true
+          body: |
+            **Muat turun terus fail APK tanpa perlu ekstrak ZIP:**
+            - [Muat Turun IMRAN-AI.apk (Terus)](https://github.com/\${{ github.repository }}/releases/latest/download/IMRAN-AI.apk)
+
+            Pilihan sandaran (ZIP):
+            - [Muat Turun IMRAN-AI-APK.zip](https://github.com/\${{ github.repository }}/releases/latest/download/IMRAN-AI-APK.zip)
+          generate_release_notes: false
 `
   );
 
@@ -1172,11 +1181,11 @@ Organisasi: **IMRAN AI Technologies** (imranaitechnologies@gmail.com)
 - **Package ID:** \`${packageId}\`
 - **Keserasian:** Android 9.0 (API 28) dan ke atas (telefon, tablet, foldable & Android TV Box)
 
-## Cara 1: Bina & Muat Turun Percuma di GitHub Actions
-1. Ekstrak fail \`IMRAN-AI-Android-APK.zip\`.
-2. Muat naik semua fail & folder (termasuk \`.github/workflows/build-apk.yml\`) ke repositori GitHub baharu.
-3. Buka tab **Actions** > **Bina APK IMRAN AI**.
-4. Selepas tanda hijau selesai, muat turun artifak **IMRAN-AI-APK**, ekstrak, dan pasang **IMRAN-AI.apk** pada peranti Android anda.
+## Cara 1: Pautan Muat Turun Terus APK di GitHub (Tanpa Ekstrak ZIP)
+1. Ekstrak fail \`IMRAN-AI-Android-APK.zip\` dan muat naik semua fail & folder (termasuk \`.github/workflows/build-apk.yml\`) ke repositori GitHub anda.
+2. Buka tab **Actions** > **Bina APK IMRAN AI** dan tunggu tanda hijau selesai.
+3. Fail **IMRAN-AI.apk** akan diterbitkan terus di **Releases > Latest** — kongsi pautan terus ini untuk muat turun tanpa ekstrak:
+   \`https://github.com/NAMA-PENGGUNA/NAMA-REPO/releases/latest/download/IMRAN-AI.apk\`
 
 ## Cara 2: Bina Melalui Android Studio
 1. Ekstrak ZIP ini ke komputer anda.

@@ -940,15 +940,26 @@ export const RemoteView: React.FC<{
               Muat turun projek Android WebView lengkap dalam format <span className="font-mono text-zinc-300">IMRAN-AI-Android-APK.zip</span> lengkap dengan sokongan kamera, mikrofon Live Voice, ikon aplikasi, skrip percuma GitHub Actions (<span className="font-mono text-zinc-300">build-apk.yml</span>), dan panduan penuh Bahasa Melayu.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleDownloadApkZip}
-            disabled={apkBusy}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-violet-600 px-5 text-sm font-medium text-white transition hover:bg-violet-500 disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" />
-            {apkBusy ? 'Menjana ZIP...' : 'Muat Turun APK ZIP'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="https://github.com/ejannman2010-netizen/Imran-Ai/releases/latest/download/IMRAN-AI.apk"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-violet-600 px-5 text-sm font-medium text-white transition hover:bg-violet-500"
+            >
+              <Download className="h-4 w-4" />
+              Muat Turun APK Terus
+            </a>
+            <button
+              type="button"
+              onClick={handleDownloadApkZip}
+              disabled={apkBusy}
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/[0.12] px-4 text-sm font-medium text-zinc-200 transition hover:bg-white/[0.06] disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" />
+              {apkBusy ? 'Menjana ZIP...' : 'Projek APK (.ZIP)'}
+            </button>
+          </div>
         </div>
 
         <div className="mt-4">
@@ -959,7 +970,7 @@ export const RemoteView: React.FC<{
             type="url"
             value={apkUrl}
             onChange={(e) => setApkUrl(e.target.value)}
-            placeholder="https://..."
+            placeholder="https://imran-ai-technology.ai.studio"
             className="mt-1.5 min-h-[40px] w-full rounded-xl border border-white/[0.08] bg-[#09090b] px-3.5 font-mono text-xs text-zinc-200 focus:border-violet-400 focus:outline-none"
           />
         </div>
@@ -971,9 +982,9 @@ export const RemoteView: React.FC<{
         )}
 
         <ol className="mt-4 space-y-1.5 text-xs text-zinc-400">
-          <li>1. Tekan <span className="font-medium text-zinc-200">Muat Turun APK ZIP</span> dan ekstrak semua fail.</li>
-          <li>2. Muat naik folder ke GitHub (percuma) — workflow <span className="font-mono text-zinc-300">Bina APK IMRAN AI</span> akan menghasilkan fail <span className="font-mono text-zinc-300">app-debug.apk</span> sedia dipasang di tab Actions &gt; Artifacts.</li>
-          <li>3. Atau buka folder yang diekstrak dalam <span className="font-medium text-zinc-200">Android Studio</span> &gt; <span className="font-mono text-zinc-300">Build APK(s)</span>.</li>
+          <li>1. Tekan <span className="font-medium text-zinc-200">Muat Turun APK Terus</span> untuk memuat turun <span className="font-mono text-zinc-300">IMRAN-AI.apk</span> terus dari GitHub Releases tanpa perlu ekstrak ZIP.</li>
+          <li>2. Atau tekan <span className="font-medium text-zinc-200">Projek APK (.ZIP)</span> jika mahu membina sendiri di GitHub Actions / Android Studio.</li>
+          <li>3. Pasang <span className="font-mono text-zinc-300">IMRAN-AI.apk</span> pada telefon Android 9+ (benarkan pemasangan dari sumber pelayar jika diminta).</li>
         </ol>
       </div>
 
