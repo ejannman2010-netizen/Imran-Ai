@@ -917,13 +917,15 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Sediakan Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Sediakan Android SDK (cmdline-tools, platform-tools, API 35)
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Terima Lesen & Pasang Android SDK 35
+      - name: Terima Lesen & Sahkan Android SDK
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --list_installed
 
       - name: Sediakan Gradle 8.9
         uses: gradle/actions/setup-gradle@v4

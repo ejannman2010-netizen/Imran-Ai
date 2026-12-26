@@ -17,13 +17,14 @@ jobs:
       - name: Checkout Kod
         uses: actions/checkout@v4
 
-      - name: Sediakan Node.js 22
+      - name: Sediakan Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
-      - name: Pasang Kebergantungan
+      - name: Pasang Kebergantungan (npm ci)
         run: npm ci
 
       - name: Semakan TypeScript
@@ -67,13 +68,16 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Sediakan Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Sediakan Android SDK (cmdline-tools, platform-tools, API 35)
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Terima Lesen & Pasang Android SDK 35
+      - name: Terima Lesen & Sahkan Android SDK
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          sdkmanager --list_installed
 
       - name: Sediakan Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
