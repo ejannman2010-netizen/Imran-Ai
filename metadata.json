@@ -1,0 +1,6 @@
+{
+  "name": "IMRAN AI",
+  "description": "Pembantu AI bersepadu milik IMRAN AI Technologies dalam Bahasa Melayu dengan carian web automatik, memori jangka panjang, Skills, suara langsung, dan penghasilan fail.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

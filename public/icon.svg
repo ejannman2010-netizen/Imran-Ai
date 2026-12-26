@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#09090b"/>
+  <rect x="16" y="16" width="480" height="480" rx="96" stroke="#7c3aed" stroke-opacity="0.28" stroke-width="8"/>
+  <defs>
+    <linearGradient id="imranGrad1" x1="112" y1="112" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c4b5fd"/>
+      <stop offset="50%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#5b21b6"/>
+    </linearGradient>
+    <linearGradient id="imranGrad2" x1="400" y1="128" x2="128" y2="384" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a78bfa"/>
+      <stop offset="100%" stop-color="#6d28d9"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(256 256)">
+    <ellipse cx="0" cy="0" rx="118" ry="54" transform="rotate(-30)" stroke="url(#imranGrad1)" stroke-width="26"/>
+    <ellipse cx="0" cy="0" rx="118" ry="54" transform="rotate(30)" stroke="url(#imranGrad2)" stroke-width="26" stroke-opacity="0.9"/>
+    <ellipse cx="0" cy="0" rx="118" ry="54" transform="rotate(90)" stroke="url(#imranGrad1)" stroke-width="24" stroke-opacity="0.85"/>
+    <circle cx="0" cy="0" r="24" fill="#ddd6fe"/>
+  </g>
+</svg>

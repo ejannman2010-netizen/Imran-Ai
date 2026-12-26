@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna IMRAN AI termasuk pengesahan umur, kebenaran ibu bapa, suara, dan tetapan peribadi.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "birthDate": { "type": "string", "maxLength": 20 },
+        "isMinor": { "type": "boolean" },
+        "parentalConsentStatus": { "type": "string", "enum": ["not_required", "pending", "approved"] },
+        "parentEmail": { "type": "string", "maxLength": 180 },
+        "selectedVoice": { "type": "string", "maxLength": 64 },
+        "customInstruction": { "type": "string", "maxLength": 2000 },
+        "nickname": { "type": "string", "maxLength": 80 },
+        "memoryEnabled": { "type": "boolean" },
+        "overlayEnabled": { "type": "boolean" },
+        "lockPinHash": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "selectedVoice", "memoryEnabled", "overlayEnabled", "isMinor", "parentalConsentStatus", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Satu perbualan sembang pengguna dalam IMRAN AI.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "pinned": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "lastPreview": { "type": "string", "maxLength": 280 },
+        "messageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "pinned", "locked", "archived", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Mesej individu di dalam perbualan sembang.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chatId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 40000 },
+        "reaction": { "type": "string", "enum": ["none", "like", "dislike"] },
+        "thinkingSummary": { "type": "string", "maxLength": 6000 },
+        "searchPerformed": { "type": "boolean" },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "sources": { "type": "array" },
+        "uiBlocks": { "type": "array" },
+        "attachments": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "chatId", "role", "content", "createdAt"]
+    },
+    "UserMemory": {
+      "title": "UserMemory",
+      "description": "Memori jangka panjang pengguna yang diasingkan mengikut akaun.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fact": { "type": "string", "maxLength": 600 },
+        "category": { "type": "string", "enum": ["profile", "preference", "project", "context", "goal"] },
+        "sourceChatId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fact", "category", "createdAt", "updatedAt"]
+    },
+    "ProjectSpace": {
+      "title": "ProjectSpace",
+      "description": "Ruang projek untuk mengumpulkan perbualan dan fail.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 800 },
+        "color": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "description", "color", "createdAt", "updatedAt"]
+    },
+    "SkillPackage": {
+      "title": "SkillPackage",
+      "description": "Kemahiran AI (Skills) yang disahkan dan diimbas keselamatannya daripada muat naik fail ZIP.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "instructions": { "type": "string", "maxLength": 16000 },
+        "enabled": { "type": "boolean" },
+        "fileCount": { "type": "integer" },
+        "scanStatus": { "type": "string", "enum": ["safe", "warning", "blocked"] },
+        "scanWarnings": { "type": "array" },
+        "fileNames": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "description", "instructions", "enabled", "fileCount", "scanStatus", "createdAt", "updatedAt"]
+    },
+    "LibraryItem": {
+      "title": "LibraryItem",
+      "description": "Metadata fail dan dokumen dalam Pustaka pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 180 },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "size": { "type": "integer" },
+        "kind": { "type": "string", "enum": ["document", "code", "spreadsheet", "presentation", "archive", "upload"] },
+        "storageUrl": { "type": "string", "maxLength": 1000 },
+        "contentPreview": { "type": "string", "maxLength": 8000 },
+        "chatId": { "type": "string", "maxLength": 128 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "mimeType", "size", "kind", "createdAt"]
+    },
+    "GeneratedImage": {
+      "title": "GeneratedImage",
+      "description": "Rekod gambar yang dijana dalam sembang atau galeri Imej.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "prompt": { "type": "string", "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "aspectRatio": { "type": "string", "maxLength": 16 },
+        "chatId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "prompt", "imageUrl", "createdAt"]
+    },
+    "SharedChat": {
+      "title": "SharedChat",
+      "description": "Salinan sembang yang dikongsi melalui pautan khas tanpa mendedahkan e-mel atau PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "messages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "messages", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil peribadi pengguna dan tetapan akaun (termasuk pengesahan umur & suara)."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Perbualan sembang pengguna."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Mesej dalam setiap perbualan sembang."
+    },
+    "/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/UserMemory" },
+      "description": "Memori jangka panjang pengguna."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectSpace" },
+      "description": "Projek yang mengumpulkan sembang dan fail."
+    },
+    "/skills/{skillId}": {
+      "schema": { "$ref": "#/entities/SkillPackage" },
+      "description": "Skills AI yang dimuat naik dan disahkan."
+    },
+    "/library/{fileId}": {
+      "schema": { "$ref": "#/entities/LibraryItem" },
+      "description": "Metadata fail dan dokumen Pustaka pengguna."
+    },
+    "/images/{imageId}": {
+      "schema": { "$ref": "#/entities/GeneratedImage" },
+      "description": "Galeri gambar janaan AI milik pengguna."
+    },
+    "/shares/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedChat" },
+      "description": "Sembang yang dikongsi melalui pautan tanpa PII."
+    }
+  }
+}
