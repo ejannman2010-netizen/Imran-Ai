@@ -25,7 +25,9 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Pasang Kebergantungan (npm ci)
-        run: npm ci
+        run: |
+          node -v && npm -v
+          npm ci
 
       - name: Semakan TypeScript
         run: npm run lint
@@ -83,10 +85,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+          build-root-directory: android-apk
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
       - name: Bina Debug APK (minSdk 28 / Android 9+)
         working-directory: android-apk
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --build-cache
 
       - name: Sahkan Fail APK & Bina IMRAN-AI-APK.zip
         run: |

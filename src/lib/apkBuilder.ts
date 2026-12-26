@@ -54,6 +54,14 @@ export async function downloadAndroidApkZip(opts: {
     `pluginManagement {
     repositories {
         google()
+        maven {
+            name = 'GoogleMavenCentralEU'
+            url = uri('https://maven-central-eu.storage-download.googleapis.com/maven2/')
+        }
+        maven {
+            name = 'GoogleMavenCentralUS'
+            url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -62,6 +70,14 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        maven {
+            name = 'GoogleMavenCentralEU'
+            url = uri('https://maven-central-eu.storage-download.googleapis.com/maven2/')
+        }
+        maven {
+            name = 'GoogleMavenCentralUS'
+            url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+        }
         mavenCentral()
     }
 }
@@ -81,8 +97,12 @@ include ':app'
   zip.file(
     'gradle.properties',
     `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+org.gradle.caching=true
+org.gradle.parallel=true
 android.useAndroidX=true
 android.nonTransitiveRClass=true
+systemProp.org.gradle.internal.http.connectionTimeout=60000
+systemProp.org.gradle.internal.http.socketTimeout=60000
 `
   );
 
@@ -931,9 +951,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+          cache-read-only: \${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
       - name: Bina Debug APK (Android 9+ / minSdk 28)
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --build-cache
 
       - name: Sahkan Fail APK & Bina IMRAN-AI-APK.zip
         run: |
